@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>HealthGuard AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+body{
+  margin:0;
+  height:100vh;
+  background: radial-gradient(circle at top, #0f3a4a 0%, #020617 70%);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-family:Arial,sans-serif;
+  color:white;
+}
+
+.chat-container{
+  width:420px;
+  height:640px;
+  background:rgba(255,255,255,0.05);
+  border-radius:16px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+.chat-header{
+  padding:16px;
+  font-weight:bold;
+  border-bottom:1px solid rgba(255,255,255,0.1);
+}
+
+.chat-messages{
+  flex:1;
+  padding:16px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.message{
+  max-width:80%;
+  padding:10px 12px;
+  border-radius:10px;
+  font-size:14px;
+}
+
+.bot{
+  background:rgba(255,255,255,0.08);
+  align-self:flex-start;
+}
+
+.user{
+  background:#021e26;
+  align-self:flex-end;
+}
+
+.quick-actions{
+  display:flex;
+  gap:8px;
+  padding:10px;
+  flex-wrap:wrap;
+}
+
+.quick-actions button{
+  flex:1;
+  padding:8px;
+  font-size:12px;
+  border:none;
+  border-radius:8px;
+  background:rgba(255,255,255,0.1);
+  color:white;
+  cursor:pointer;
+}
+
+.quick-actions button:hover{
+  background:#0ea5e9;
+}
+
+.chat-input{
+  display:flex;
+  gap:8px;
+  padding:10px;
+  border-top:1px solid rgba(255,255,255,0.1);
+}
+
+.chat-input input{
+  flex:1;
+  padding:12px 14px;
+  border-radius:12px;
+  border:none;
+  outline:none;
+  font-size:14px;
+  background-color:#020617;
+  color:#ffffff;
+}
+
+.chat-input input::placeholder{
+  color:#64748b;
+}
+
+.chat-input button{
+  padding:12px 14px;
+  border:none;
+  border-radius:12px;
+  background:#020617;
+  color:white;
+  cursor:pointer;
+  font-size:14px;
+  transition:all 0.2s ease;
+}
+
+.chat-input button:hover{
+  transform:translateY(-1px);
+}
+
+.send-btn:disabled{
+  opacity:0.4;
+  cursor:not-allowed;
+}
+</style>
+</head>
+
+<body>
+
+<div class="chat-container">
+
+  <div class="chat-header">
+    🛡️ HealthGuard AI
+  </div>
+
+  <div class="chat-messages" id="chat">
+    <div class="message bot">
+      Hi! I’m HealthGuard AI 👋<br>
+      How can I help you today?
+    </div>
+  </div>
+
+  <div class="quick-actions">
+    <button onclick="quickAction('Explain medical bill')">🧾 Explain Bill</button>
+    <button onclick="quickAction('Check insurance claim')">🛡️ Claim Check</button>
+    <button onclick="quickAction('Plan health savings')">💸 Health Savings</button>
+  </div>
+
+  <div class="chat-input">
+    <input type="text" id="textInput" placeholder="Type your message...">
+
+    <input type="file" id="fileInput" hidden onchange="uploadFile()">
+
+    <button class="upload-btn" onclick="openFilePicker()">
+      <i class="fa-solid fa-paperclip"></i>
+    </button>
+
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+      <i class="fa-solid fa-paper-plane"></i>
+    </button>
+  </div>
+
+</div>
+
+<script>
+const textInput = document.getElementById("textInput");
+const sendBtn = document.getElementById("sendBtn");
+
+textInput.addEventListener("input", () => {
+  sendBtn.disabled = textInput.value.trim() === "";
+});
+// Send message when Enter key is pressed
+textInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !sendBtn.disabled) {
+    e.preventDefault();   // stops newline / refresh
+    sendMessage();        // sends the message
+  }
+});
+
+function addMessage(text, sender){
+  const chat = document.getElementById("chat");
+  const msg = document.createElement("div");
+  msg.className = "message " + sender;
+  msg.innerText = text;
+  chat.appendChild(msg);
+  chat.scrollTop = chat.scrollHeight;
+}
+function getAIResponse(userText){
+  const text = userText.toLowerCase();
+
+  if (text.includes("hi") || text.includes("hello")) {
+    return "Hi 👋 I’m HealthGuard AI. You can upload a medical bill or ask about insurance or health savings.";
+  }
+
+  if (text.includes("bill")) {
+    return "Please upload your medical bill 📄 and I’ll explain each charge in simple terms.";
+  }
+
+  if (text.includes("insurance") || text.includes("claim")) {
+    return "I can help you check insurance claim readiness. Tell me the treatment or upload related documents.";
+  }
+
+  if (text.includes("save") || text.includes("savings")) {
+    return "I can help you plan preventive health savings 💸. Tell me your age and insurance status.";
+  }
+
+  if (text.includes("fraud") || text.includes("overcharge")) {
+    return "I can check your bill for duplicate or unusual charges once you upload it.";
+  }
+
+  return "Got it 👍 Please share more details or upload a document so I can help you better.";
+}
+
+
+function sendMessage(){
+  const text = textInput.value.trim();
+  if(text === "") return;
+
+  addMessage(text,"user");
+  textInput.value="";
+  sendBtn.disabled = true;
+
+  const aiReply = getAIResponse(text);
+
+  setTimeout(()=>{
+    addMessage(aiReply,"bot");
+  },700);
+}
+
+
+function quickAction(text){
+  addMessage(text,"user");
+  setTimeout(()=>{
+    addMessage("Please upload the required details.","bot");
+  },800);
+}
+
+function openFilePicker(){
+  document.getElementById("fileInput").click();
+}
+
+function uploadFile(){
+  const file = document.getElementById("fileInput").files[0];
+  if(file){
+    addMessage("Uploaded file: " + file.name,"user");
+    setTimeout(()=>{
+      addMessage("File received. I’ll analyze it.","bot");
+    },800);
+  }
+}
+</script>
+
+</body>
+</html>
